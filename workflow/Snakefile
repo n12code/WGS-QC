@@ -3,26 +3,34 @@ from typing import Any
 
 configfile: "config/config.yaml"
 
-DATA = config["path"]["raw_data"]
+RAW_DIR = config["path"]["raw_data"]
 CANDIDATES = config["path"]["candidates"]
-SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
-RUNS = SAMPLES["run_accession"].to_list()
+SAMPLES = config["path"]["samples"]
 
-def ena(wildcards: Any, column: str, i: int) -> str:
-    row = SAMPLES.filter(pl.col("run_accession") == wildcards.runs).row(0, named=True)
-    return row[column].split(";")[i]
 
+def load_samples() -> pl.DataFrame:
+    path = checkpoints.samples.get().output.samples
+    return pl.read_csv(path, separator="\t")
+
+def all_fastqs(_wildcards: Any) -> list[str]:
+    runs = load_samples()["run_accession"].to_list()
+    return expand(RAW_DIR + "{runs}_{read}.fastq.gz", runs=runs, read=[1, 2])
 
 rule all:
     input:
-        expand(DATA + "{runs}_{read}.fastq.gz", runs=RUNS, read=[1, 2])
+        files = all_fastqs
+
+
+def ena(wildcards: Any, column: str, i: int) -> str:
+    row = load_samples().filter(pl.col("run_accession") == wildcards.runs).row(0, named=True)
+    return row[column].split(";")[i]
 
 rule download:
     input:
-        CANDIDATES
+        samples = SAMPLES
     output:
-        DATA + "{runs}_1.fastq.gz",
-        DATA + "{runs}_2.fastq.gz",
+        r1 = RAW_DIR + "{runs}_1.fastq.gz",
+        r2 = RAW_DIR + "{runs}_2.fastq.gz",
     params:
         u1 = lambda wc: ena(wc, "fastq_ftp",  0),
         u2 = lambda wc: ena(wc, "fastq_ftp",  1),
@@ -32,8 +40,21 @@ rule download:
     conda: "envs/aria2.yaml"
     shell:
         """
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {DATA} -o {wildcards.runs}_1.fastq.gz ftp://{params.u1}
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {DATA} -o {wildcards.runs}_2.fastq.gz ftp://{params.u2}
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {RAW_DIR} -o {wildcards.runs}_1.fastq.gz ftp://{params.u1}
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {RAW_DIR} -o {wildcards.runs}_2.fastq.gz ftp://{params.u2}
         """
 
-rule 
+
+checkpoint samples:
+    input:
+        program = "src/wsg_qc/select_samples.py"
+    output:
+        candidates = CANDIDATES,
+        samples = SAMPLES,
+    params:
+        url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB43870&result=read_run&fields=run_accession,experiment_title,instrument_model,scientific_name,base_count,read_count,study_accession,library_layout,instrument_platform,fastq_bytes,fastq_ftp,fastq_md5,fastq_file_role&format=tsv&download=true&limit=0",
+    shell:
+        """
+        curl --fail -o {output.candidates} "{params.url}"
+        uv run {input.program} {output.candidates} {output.samples}
+        """
