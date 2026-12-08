@@ -13,8 +13,6 @@ chosen = (
         & (pl.col("fastq_ftp").str.count_matches(";") == 1)
         & pl.col("base_count").is_between(MIN_X * GENOME, MAX_X * GENOME)
     )
-    .drop("fastq_aspera")
-    .drop("fastq_galaxy")
     .sort("run_accession")
     .head(N)
 )

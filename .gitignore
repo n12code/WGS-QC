@@ -2,3 +2,4 @@
 .snakemake/
 .venv/
 config.mk
+config/*.tsv
