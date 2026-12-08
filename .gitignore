@@ -1,3 +1,4 @@
 .python-version
 .snakemake/
 .venv/
+config.mk

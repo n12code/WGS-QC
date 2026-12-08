@@ -1,5 +1,8 @@
 YAML_FILE	:= config/config.yaml
 MK_FILE		:= config.mk
+SRC_DIR		:= src/wsg_qc
+
+RUN		:= uv run
 
 -include $(MK_FILE)
 
@@ -9,12 +12,12 @@ install:
 	uv sync
 
 snake:
-	uv run snakemake -c4 -p --use-conda --conda-prefix /goinfre/nbodin/conda-envs
+	$(RUN) snakemake -c4 -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
 
-$(MK_FILE): $(YAML_FILE) src/wsg_qc/yaml_to_mk.py
-	uv run src/wsg_qc/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
+$(MK_FILE): $(YAML_FILE) $(SRC_DIR)/yaml_to_mk.py
+	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
 
 .PHONY: all install snake yaml

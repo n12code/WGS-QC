@@ -2,4 +2,4 @@ path:
   raw_data: "/goinfre/nbodin/wsg-qc/raw"
   samples: "config/samples.tsv"
   candidates: "config/candidates.tsv"
-
+  conda_envs: "/goinfre/nbodin/conda_envs"
