@@ -1288,12 +1288,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "polars" },
+    { name = "pyyaml" },
     { name = "snakemake" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "polars", specifier = ">=2.2.0" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "snakemake", specifier = ">=9.27.2" },
 ]
 

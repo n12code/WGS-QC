@@ -1,14 +1,35 @@
-DATA
+import polars as pl
+from typing import Any
+
+configfile: "config/config.yaml"
+
+DATA = config["path"]["raw_data"]
+SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
+RUNS = SAMPLES["run_accession"].to_list()
+
+
+def ena(wildcards: Any, column: str, i: int) -> str:
+    row = SAMPLES.filter(pl.col("run_accession") == wildcards.runs).row(0, named=True)
+    return row[column].split(";")[i]
+
 
 rule all:
     input:
-        "/goinfre/nbodin/wgs-qc/raw/ERR5530318_1.fastq.gz"
+        expand(DATA + "{runs}_{read}.fastq.gz", runs=RUNS, read=[1, 2])
 
 rule download:
     output:
-        "/goinfre/nbodin/wgs-qc/raw/ERR5530318_1.fastq.gz"
-
+        DATA + "{runs}_1.fastq.gz",
+        DATA + "{runs}_2.fastq.gz",
+    params:
+        u1 = lambda wc: ena(wc, "fastq_ftp",  0),
+        u2 = lambda wc: ena(wc, "fastq_ftp",  1),
+        m1 = lambda wc: ena(wc, "fastq_md5",  0),
+        m2 = lambda wc: ena(wc, "fastq_md5",  1),
+    retries: 3
+    conda: "envs/aria2.yaml"
     shell:
-        "wget -q -O {output} ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR553/008/ERR5530318/ERR5530318_1.fastq.gz"
-
-
+        """
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {DATA} -o {wildcards.runs}_1.fastq.gz https://{params.u1}
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {DATA} -o {wildcards.runs}_2.fastq.gz https://{params.u2}
+        """
