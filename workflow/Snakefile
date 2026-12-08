@@ -4,9 +4,9 @@ from typing import Any
 configfile: "config/config.yaml"
 
 DATA = config["path"]["raw_data"]
+CANDIDATES = config["path"]["candidates"]
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
-
 
 def ena(wildcards: Any, column: str, i: int) -> str:
     row = SAMPLES.filter(pl.col("run_accession") == wildcards.runs).row(0, named=True)
@@ -18,6 +18,8 @@ rule all:
         expand(DATA + "{runs}_{read}.fastq.gz", runs=RUNS, read=[1, 2])
 
 rule download:
+    input:
+        CANDIDATES
     output:
         DATA + "{runs}_1.fastq.gz",
         DATA + "{runs}_2.fastq.gz",
@@ -30,6 +32,8 @@ rule download:
     conda: "envs/aria2.yaml"
     shell:
         """
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {DATA} -o {wildcards.runs}_1.fastq.gz https://{params.u1}
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {DATA} -o {wildcards.runs}_2.fastq.gz https://{params.u2}
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {DATA} -o {wildcards.runs}_1.fastq.gz ftp://{params.u1}
+        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {DATA} -o {wildcards.runs}_2.fastq.gz ftp://{params.u2}
         """
+
+rule 
