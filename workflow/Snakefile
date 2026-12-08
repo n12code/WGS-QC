@@ -1,0 +1,14 @@
+DATA
+
+rule all:
+    input:
+        "/goinfre/nbodin/wgs-qc/raw/ERR5530318_1.fastq.gz"
+
+rule download:
+    output:
+        "/goinfre/nbodin/wgs-qc/raw/ERR5530318_1.fastq.gz"
+
+    shell:
+        "wget -q -O {output} ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR553/008/ERR5530318/ERR5530318_1.fastq.gz"
+
+

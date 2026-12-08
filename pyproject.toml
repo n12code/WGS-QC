@@ -6,9 +6,10 @@ readme = "README.md"
 authors = [
     { name = "nathan bodin", email = "nathanbodin006@gmail.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "polars>=2.2.0",
+    "snakemake>=9.27.2",
 ]
 
 [project.scripts]
