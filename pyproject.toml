@@ -1,13 +1,15 @@
 [project]
 name = "wsg-qc"
 version = "0.1.0"
-description = "Add your description here"
+description = ""
 readme = "README.md"
 authors = [
     { name = "nathan bodin", email = "nathanbodin006@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "polars>=2.2.0",
+]
 
 [project.scripts]
 wsg-qc = "wsg_qc:main"
