@@ -1,5 +1,5 @@
 path:
-  data_dir: "/goinfre/${USER}/wgs-qc/raw"
+  data_dir: "/goinfre/${USER}/wgs-qc"
   conda_envs: "/goinfre/${USER}/conda_envs"
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"

@@ -1,3 +1,4 @@
 channels: [conda-forge]
 dependencies:
   - aria2
+  - rclone

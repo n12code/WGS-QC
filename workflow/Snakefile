@@ -1,58 +1,49 @@
+import os
 import polars as pl
 from typing import Any
 
 configfile: "config/config.yaml"
 
-RAW_DIR = config["path"]["raw_data"]
-CANDIDATES = config["path"]["candidates"]
-SAMPLES = config["path"]["samples"]
+DATA = os.path.expandvars(config["path"]["data_dir"])
+RAW = f"{DATA}/raw"
+CACHE = os.path.expandvars(config["cache"])
+SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
+RUNS = SAMPLES["run_accession"].to_list()
+FQ_EXT = "fastq.gz"
+FQ_FTP = "fastq_ftp"
+FQ_MD5 = "fastq_md5"
 
+wildcard_constraints:
+    read = "[12]"
 
-def load_samples() -> pl.DataFrame:
-    path = checkpoints.samples.get().output.samples
-    return pl.read_csv(path, separator="\t")
-
-def all_fastqs(_wildcards: Any) -> list[str]:
-    runs = load_samples()["run_accession"].to_list()
-    return expand(RAW_DIR + "/{runs}_{read}.fastq.gz", runs=runs, read=[1, 2])
+def ena(wc: Any, col: str) -> str:
+    row = SAMPLES.filter(pl.col("run_accession") == wc.run).row(0, named=True)
+    return row[col].split(";")[int(wc.read) - 1]
 
 rule all:
     input:
-        files = all_fastqs
+        expand(f"{RAW}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
 
-
-def ena(wildcards: Any, column: str, i: int) -> str:
-    row = load_samples().filter(pl.col("run_accession") == wildcards.runs).row(0, named=True)
-    return row[column].split(";")[i]
 
 rule download:
     output:
-        r1 = RAW_DIR + "/{runs}_1.fastq.gz",
-        r2 = RAW_DIR + "/{runs}_2.fastq.gz",
+        f"{RAW}/{{run}}_{{read}}.{FQ_EXT}"
     params:
-        u1 = lambda wc: ena(wc, "fastq_ftp",  0),
-        u2 = lambda wc: ena(wc, "fastq_ftp",  1),
-        m1 = lambda wc: ena(wc, "fastq_md5",  0),
-        m2 = lambda wc: ena(wc, "fastq_md5",  1),
+        url = lambda wc: ena(wc, f"{FQ_FTP}"),
+        md5 = lambda wc: ena(wc, f"{FQ_MD5}"),
+        cache = CACHE,
     retries: 3
-    conda: "envs/aria2.yaml"
+    conda: "envs/fetch.yaml"
     shell:
-        """
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m1} -d {RAW_DIR} -o {wildcards.runs}_1.fastq.gz ftp://{params.u1}
-        aria2c -q -x 4 -s 4 --file-allocation=falloc --allow-overwrite=true --checksum=md5={params.m2} -d {RAW_DIR} -o {wildcards.runs}_2.fastq.gz ftp://{params.u2}
-        """
-
-
-checkpoint samples:
-    input:
-        program = "src/wgs_qc/select_samples.py"
-    output:
-        candidates = CANDIDATES,
-        samples = SAMPLES,
-    params:
-        url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB43870&result=read_run&fields=run_accession,experiment_title,instrument_model,scientific_name,base_count,read_count,study_accession,library_layout,instrument_platform,fastq_bytes,fastq_ftp,fastq_md5,fastq_file_role&format=tsv&download=true&limit=0",
-    shell:
-        """
-        curl --fail -o {output.candidates} "{params.url}"
-        uv run {input.program} {output.candidates} {output.samples}
+        r"""
+        name=$(basename {output})
+        if [ -n "{params.cache}" ] \
+           && rclone copyto "{params.cache}/raw/$name" {output} 2>/dev/null \
+           && echo "{params.md5} {output}" | md5sum -c --quiet -; then
+            echo "cache hit: $name"
+        else
+            rm -rf {output}
+            aria2c -q -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
+                   -d $(dirname {output}) -o $(name) ftp://{params.url}
+        fi
         """
