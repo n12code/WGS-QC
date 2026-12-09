@@ -1,8 +1,9 @@
-YAML_FILE	:= config/config.yaml
-MK_FILE		:= config.mk
-SRC_DIR		:= src/wgs_qc
+YAML_FILE			:= config/config.yaml
+MK_FILE				:= config.mk
+SRC_DIR				:= src/wgs_qc
+WORKFLOW_CONDA_ENVS := workflow/envs
 
-RUN		:= uv run
+RUN					:= uv run
 
 -include $(MK_FILE)
 
@@ -16,6 +17,9 @@ snake:
 
 yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
+
+pin:
+	$(RUN )snakedeploy pin-conda-envs workflow/envs/*.yaml
 
 $(MK_FILE): $(YAML_FILE) $(SRC_DIR)/yaml_to_mk.py
 	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
