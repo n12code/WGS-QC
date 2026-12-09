@@ -14,7 +14,7 @@ def load_samples() -> pl.DataFrame:
 
 def all_fastqs(_wildcards: Any) -> list[str]:
     runs = load_samples()["run_accession"].to_list()
-    return expand(RAW_DIR + "{runs}_{read}.fastq.gz", runs=runs, read=[1, 2])
+    return expand(RAW_DIR + "/{runs}_{read}.fastq.gz", runs=runs, read=[1, 2])
 
 rule all:
     input:
@@ -26,11 +26,9 @@ def ena(wildcards: Any, column: str, i: int) -> str:
     return row[column].split(";")[i]
 
 rule download:
-    input:
-        samples = SAMPLES
     output:
-        r1 = RAW_DIR + "{runs}_1.fastq.gz",
-        r2 = RAW_DIR + "{runs}_2.fastq.gz",
+        r1 = RAW_DIR + "/{runs}_1.fastq.gz",
+        r2 = RAW_DIR + "/{runs}_2.fastq.gz",
     params:
         u1 = lambda wc: ena(wc, "fastq_ftp",  0),
         u2 = lambda wc: ena(wc, "fastq_ftp",  1),
