@@ -1,7 +1,6 @@
 path:
-  data_dir: "/goinfre/${USER}/wgs-qc"
-  conda_envs: "/goinfre/${USER}/conda_envs"
+  data_dir: "data"
+  conda_envs: ".snakemake/conda"
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"
-
 cache: ""

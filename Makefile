@@ -7,6 +7,11 @@ RUN					:= uv run
 
 -include $(MK_FILE)
 
+
+
+
+
+
 all: install
 
 install:
@@ -19,9 +24,20 @@ yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
 
 pin:
-	$(RUN )snakedeploy pin-conda-envs workflow/envs/*.yaml
+	$(RUN) snakedeploy pin-conda-envs workflow/envs/*.yaml
+
+samples:
+	$(RUN) $(SRC_DIR)/select_samples.py $(PATH_CANDIDATES) $(PATH_SAMPLES) 
+
+
+
+
 
 $(MK_FILE): $(YAML_FILE) $(SRC_DIR)/yaml_to_mk.py
 	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
 
-.PHONY: all install snake yaml
+
+
+
+
+.PHONY: all install snake yaml pin samples

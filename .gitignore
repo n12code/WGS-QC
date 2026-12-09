@@ -1,3 +1,4 @@
 .snakemake/
 .venv/
 config.mk
+config/local.yaml

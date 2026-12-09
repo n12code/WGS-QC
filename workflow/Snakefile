@@ -29,8 +29,8 @@ rule download:
     output:
         f"{RAW}/{{run}}_{{read}}.{FQ_EXT}"
     params:
-        url = lambda wc: ena(wc, f"{FQ_FTP}"),
-        md5 = lambda wc: ena(wc, f"{FQ_MD5}"),
+        url = lambda wc: ena(wc, FQ_FTP),
+        md5 = lambda wc: ena(wc, FQ_MD5),
         cache = CACHE,
     retries: 3
     conda: "envs/fetch.yaml"
@@ -39,11 +39,11 @@ rule download:
         name=$(basename {output})
         if [ -n "{params.cache}" ] \
            && rclone copyto "{params.cache}/raw/$name" {output} 2>/dev/null \
-           && echo "{params.md5} {output}" | md5sum -c --quiet -; then
+           && echo "{params.md5}  {output}" | md5sum -c --quiet -; then
             echo "cache hit: $name"
         else
             rm -rf {output}
             aria2c -q -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
-                   -d $(dirname {output}) -o $(name) ftp://{params.url}
+                   -d $(dirname {output}) -o $name ftp://{params.url}
         fi
         """

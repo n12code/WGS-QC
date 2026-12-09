@@ -14,8 +14,12 @@ dependencies = [
 ]
 
 [project.scripts]
-wgs-qc = "wgs_qc:main"
 
 [build-system]
 requires = ["uv_build>=0.12.8,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "snakedeploy>=0.18.1",
+]

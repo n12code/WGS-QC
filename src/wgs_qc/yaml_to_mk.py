@@ -20,4 +20,4 @@ with open(sys.argv[1], "r", encoding="utf-8") as f:
 with open(sys.argv[2], "w") as f:
     for k, v in flatten(parsed).items():
         safe_v = v.replace('"', '\\"')
-        f.write(f'{k} := "{safe_v}"\n')
+        f.write(f"{k} := {safe_v}\n")
