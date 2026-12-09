@@ -45,7 +45,7 @@ rule download:
 
 checkpoint samples:
     input:
-        program = "src/wsg_qc/select_samples.py"
+        program = "src/wgs_qc/select_samples.py"
     output:
         candidates = CANDIDATES,
         samples = SAMPLES,

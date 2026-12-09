@@ -1,5 +1,7 @@
 path:
-  raw_data: "/goinfre/nbodin/wsg-qc/raw"
-  samples: "config/samples.tsv"
+  data_dir: "/goinfre/${USER}/wgs-qc/raw"
+  conda_envs: "/goinfre/${USER}/conda_envs"
   candidates: "config/candidates.tsv"
-  conda_envs: "/goinfre/nbodin/conda_envs"
+  samples: "config/samples.tsv"
+
+cache: ""

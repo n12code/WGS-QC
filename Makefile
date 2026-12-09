@@ -1,6 +1,6 @@
 YAML_FILE	:= config/config.yaml
 MK_FILE		:= config.mk
-SRC_DIR		:= src/wsg_qc
+SRC_DIR		:= src/wgs_qc
 
 RUN		:= uv run
 
