@@ -1,4 +1,5 @@
 YAML_FILE			:= config/config.yaml
+LOCAL_YAML_FILE		:= config/local.yaml
 MK_FILE				:= config.mk
 SRC_DIR				:= src/wgs_qc
 WORKFLOW_CONDA_ENVS := workflow/envs
@@ -20,7 +21,7 @@ install:
 snake:
 	$(RUN) snakemake -c4 -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
-yaml: $(MK_FILE)
+yaml: $(MK_FILE) $(wildcard $(LOCAL_YAML_FILE))
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
 
 pin:
@@ -28,9 +29,6 @@ pin:
 
 samples:
 	$(RUN) $(SRC_DIR)/select_samples.py $(PATH_CANDIDATES) $(PATH_SAMPLES) 
-
-
-
 
 
 $(MK_FILE): $(YAML_FILE) $(SRC_DIR)/yaml_to_mk.py

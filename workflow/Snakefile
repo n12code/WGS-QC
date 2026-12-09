@@ -3,6 +3,8 @@ import polars as pl
 from typing import Any
 
 configfile: "config/config.yaml"
+if os.path.exists("config/local.yaml")
+    configfile: "config/local.yaml"
 
 DATA = os.path.expandvars(config["path"]["data_dir"])
 RAW = f"{DATA}/raw"
