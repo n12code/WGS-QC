@@ -11,6 +11,8 @@ DATA = os.path.expandvars(config["path"]["data_dir"])
 
 RAW = f"{DATA}/00_raw"
 TRIMMED = f"{DATA}/01_trimmed"
+LOGS = f"{DATA}/logs"
+QC_SUM = f"{DATA}/qc_summary"
 
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
@@ -28,7 +30,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{TRIMMED}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+        expand(f"{TRIMMED}/{{run}}_{{read}}.clean.{FQ_EXT}", run=RUNS, read=[1, 2])
 
 
 rule download:
@@ -39,7 +41,7 @@ rule download:
         md5 = lambda wc: ena(wc, FQ_MD5),
         cache = CACHE,
     retries: 3
-    conda: "envs/fetch.yaml"
+    conda: "envs/download.yaml"
     shell:
         r"""
         name=$(basename {output})
@@ -56,10 +58,20 @@ rule download:
 
 rule trim:
     input:
-        expand(f"{RAW}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+        r1 = f"{RAW}/{{run}}_1.{FQ_EXT}",
+        r2 = f"{RAW}/{{run}}_2.{FQ_EXT}",
     output:
-        f"{TRIMMED}/{{run}}_{{read}}.{FQ_EXT}"
+        t1 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
+        t2 = f"{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
+        json = f"{LOGS}/{{run}}.fastp.json",
+        html = f"{LOGS}/{{run}}.fastp.html",
+    conda: "envs/trim.yaml"
     shell:
-        r"""
-
         """
+        fastp -i {input.r1} -I {input.r2} -o {output.t1} -O {output.t2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q 20 --length_required 50
+        """
+
+#rule multiqc:
+#    input:
+#        expand()
+#multiqc {params.l_folder}/ -o {params.s_folder}/
