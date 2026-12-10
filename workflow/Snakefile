@@ -30,7 +30,8 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{TRIMMED}/{{run}}_{{read}}.clean.{FQ_EXT}", run=RUNS, read=[1, 2])
+        expand(f"{TRIMMED}/{{run}}_{{read}}.clean.{FQ_EXT}", run=RUNS, read=[1, 2]),
+        f"{QC_SUM}/multiqc_report.html",
 
 
 rule download:
@@ -71,7 +72,15 @@ rule trim:
         fastp -i {input.r1} -I {input.r2} -o {output.t1} -O {output.t2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q 20 --length_required 50
         """
 
-#rule multiqc:
-#    input:
-#        expand()
-#multiqc {params.l_folder}/ -o {params.s_folder}/
+rule multiqc:
+    input:
+        expand(f"{LOGS}/{{run}}.fastp.json", run=RUNS)
+    output:
+        report = f"{QC_SUM}/multiqc_report.html"
+    params:
+        s_folder = QC_SUM
+    conda: "envs/multiqc.yaml"
+    shell:
+        """
+        multiqc {input} -o {params.s_folder} -n multiqc_report.html -f
+        """
