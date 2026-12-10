@@ -28,7 +28,7 @@ yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
 
 pin:
-	$(RUN) snakedeploy pin-conda-envs workflow/envs/*.yaml
+	$(RUN) snakedeploy pin-conda-envs --conda-frontend conda workflow/envs/*.yaml
 
 samples:
 	$(RUN) $(SRC_DIR)/select_samples.py $(PATH_CANDIDATES) $(PATH_SAMPLES) 

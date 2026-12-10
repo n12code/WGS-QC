@@ -6,11 +6,15 @@ configfile: "config/config.yaml"
 if os.path.exists("config/local.yaml"):
     configfile: "config/local.yaml"
 
-DATA = os.path.expandvars(config["path"]["data_dir"])
-RAW = f"{DATA}/raw"
 CACHE = os.path.expandvars(config["cache"])
+DATA = os.path.expandvars(config["path"]["data_dir"])
+
+RAW = f"{DATA}/00_raw"
+TRIMMED = f"{DATA}/01_trimmed"
+
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
+
 FQ_EXT = "fastq.gz"
 FQ_FTP = "fastq_ftp"
 FQ_MD5 = "fastq_md5"
@@ -24,7 +28,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{RAW}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+        expand(f"{TRIMMED}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
 
 
 rule download:
@@ -48,4 +52,14 @@ rule download:
             aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
                    -d $(dirname {output}) -o $name ftp://{params.url}
         fi
+        """
+
+rule trim:
+    input:
+        expand(f"{RAW}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+    output:
+        f"{TRIMMED}/{{run}}_{{read}}.{FQ_EXT}"
+    shell:
+        r"""
+
         """

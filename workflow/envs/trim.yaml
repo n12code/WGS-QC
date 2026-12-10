@@ -1,0 +1,7 @@
+name: wgs_qc_trim_env
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - fastp
