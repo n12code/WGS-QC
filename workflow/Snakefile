@@ -3,7 +3,7 @@ import polars as pl
 from typing import Any
 
 configfile: "config/config.yaml"
-if os.path.exists("config/local.yaml")
+if os.path.exists("config/local.yaml"):
     configfile: "config/local.yaml"
 
 DATA = os.path.expandvars(config["path"]["data_dir"])
@@ -45,7 +45,7 @@ rule download:
             echo "cache hit: $name"
         else
             rm -rf {output}
-            aria2c -q -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
+            aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
                    -d $(dirname {output}) -o $name ftp://{params.url}
         fi
         """

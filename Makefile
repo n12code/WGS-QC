@@ -21,7 +21,10 @@ install:
 snake:
 	$(RUN) snakemake -c4 -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
-yaml: $(MK_FILE) $(wildcard $(LOCAL_YAML_FILE))
+snake_re:
+	$(RUN) snakemake -c4 -p --rerun-incomplete --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+
+yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
 
 pin:
@@ -31,7 +34,7 @@ samples:
 	$(RUN) $(SRC_DIR)/select_samples.py $(PATH_CANDIDATES) $(PATH_SAMPLES) 
 
 
-$(MK_FILE): $(YAML_FILE) $(SRC_DIR)/yaml_to_mk.py
+$(MK_FILE): $(YAML_FILE) $(wildcard $(LOCAL_YAML_FILE)) $(SRC_DIR)/yaml_to_mk.py
 	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
 
 
