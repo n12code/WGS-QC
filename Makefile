@@ -35,10 +35,10 @@ samples:
 
 
 $(MK_FILE): $(YAML_FILE) $(wildcard $(LOCAL_YAML_FILE)) $(SRC_DIR)/yaml_to_mk.py
-	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE)
+	$(RUN) $(SRC_DIR)/yaml_to_mk.py $(YAML_FILE) $(MK_FILE) $(wildcard $(LOCAL_YAML_FILE))
 
 
 
 
 
-.PHONY: all install snake yaml pin samples
+.PHONY: all install snake snake_re yaml pin samples

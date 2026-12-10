@@ -31,11 +31,10 @@ else:
     print("Error: Default configuration file does not exist.")#logger
     sys.exit(1)
 
-if os.path.exists("config/local.yaml"):
+
+if len(sys.argv) > 3 and os.path.exists(sys.argv[3]):
     with open("config/local.yaml", "r", encoding="utf-8") as f:
         merge(config, yaml.safe_load(f) or {})
-else:
-    print("Warning: No local configuration file.")#logger
 
 with open(sys.argv[2], "w") as f:
     for k, v in flatten(config).items():
