@@ -105,3 +105,9 @@ rule subsample:
         """
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
+
+rule check_subsample:
+    input:
+        f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}"
+    output:
+        

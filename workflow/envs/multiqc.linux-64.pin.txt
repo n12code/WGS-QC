@@ -61,7 +61,7 @@ https://conda.anaconda.org/conda-forge/noarch/cpython-3.15.2-py315hd8ed1ab_103.c
 https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.18.4-h4db4eae_0.conda#794ed3b23b32d04f9cb91e4e0df140dd
 https://conda.anaconda.org/conda-forge/noarch/humanfriendly-10.1-pyhc9edb4d_0.conda#3eddfb47e9414193214f8bd736255f74
 https://conda.anaconda.org/conda-forge/noarch/humanize-4.17.0-pyh5ded981_0.conda#a540ba70199a0232a64627587b0f35b8
-https://conda.anaconda.org/conda-forge/noarch/idna-3.21-pyh5ded981_0.conda#c2d55b698425d36ce568b03a8398ced5
+https://conda.anaconda.org/conda-forge/noarch/idna-3.22-pyh5ded981_0.conda#9fdb75c6615e27bcc9334f8c7d929ee5
 https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.20-h9073bf1_0.conda#28057b2f2bbd8d88a2098c189022de93
 https://conda.anaconda.org/conda-forge/linux-64/libblas-3.11.0-12_h4a7cf45_openblas.conda#d718330824f78deef9ca46fe62a33820
 https://conda.anaconda.org/conda-forge/linux-64/markupsafe-3.0.4-py315h4aa9e2b_5.conda#b202a259cd2c9193c0195260e6da156b
