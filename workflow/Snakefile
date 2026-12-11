@@ -92,7 +92,7 @@ rule multiqc:
 rule subsample:
     input:
         r1 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
-        r2 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
+        r2 = f"{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
     output:
         r1 = f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
