@@ -8,9 +8,13 @@ if os.path.exists("config/local.yaml"):
 
 CACHE = os.path.expandvars(config["cache"])
 DATA = os.path.expandvars(config["path"]["data_dir"])
+COVG = os.path.expandvars(config["coverage"])
+GSIZE = os.path.expandvars(config["genome_size"])
+SEED = os.path.expandvars(config["seed"])
 
 RAW = f"{DATA}/00_raw"
 TRIMMED = f"{DATA}/01_trimmed"
+SUBSAMPLED = f"{DATA}/02_subsampled"
 LOGS = f"{DATA}/logs"
 QC_SUM = f"{DATA}/qc_summary"
 
@@ -30,7 +34,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{TRIMMED}/{{run}}_{{read}}.clean.{FQ_EXT}", run=RUNS, read=[1, 2]),
+        expand(f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2]),
         f"{QC_SUM}/multiqc_report.html",
 
 
@@ -62,14 +66,14 @@ rule trim:
         r1 = f"{RAW}/{{run}}_1.{FQ_EXT}",
         r2 = f"{RAW}/{{run}}_2.{FQ_EXT}",
     output:
-        t1 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
-        t2 = f"{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
+        r1 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
+        r2 = f"{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
         json = f"{LOGS}/{{run}}.fastp.json",
         html = f"{LOGS}/{{run}}.fastp.html",
     conda: "envs/trim.yaml"
     shell:
         """
-        fastp -i {input.r1} -I {input.r2} -o {output.t1} -O {output.t2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q 20 --length_required 50
+        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q 20 --length_required 50
         """
 
 rule multiqc:
@@ -83,4 +87,21 @@ rule multiqc:
     shell:
         """
         multiqc {input} -o {params.s_folder} -n multiqc_report.html -f
+        """
+
+rule subsample:
+    input:
+        r1 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
+        r2 = f"{TRIMMED}/{{run}}_1.clean.{FQ_EXT}",
+    output:
+        r1 = f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
+        r2 = f"{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
+    params:
+        covg = COVG,
+        gsize = GSIZE,
+        seed = SEED,
+    conda: "envs/subsample.yaml"
+    shell:
+        """
+        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """

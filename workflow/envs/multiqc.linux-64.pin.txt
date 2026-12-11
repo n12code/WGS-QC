@@ -46,7 +46,7 @@ https://conda.anaconda.org/conda-forge/linux-64/libfreetype6-2.15.0-h5e6c136_0.c
 https://conda.anaconda.org/conda-forge/linux-64/libgfortran-16.2.0-h69a702a_7.conda#3a8d285f5f22138ef826ad54cf267e73
 https://conda.anaconda.org/conda-forge/linux-64/libxcb-1.17.0-hb83e432_3.conda#661d9e1392a1b672d19d76df3a1feb07
 https://conda.anaconda.org/conda-forge/linux-64/nspr-4.41-h76ac25a_0.conda#b66f3d0fd279521ba5ce5c886fef317f
-https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-hd6e31c0_1.conda#69c01c781e7c8190bbdaf79e3848c5ca
+https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h45f7bd0_2.conda#2a6fecc9661378a6a5d79e8df9e2ed19
 https://conda.anaconda.org/conda-forge/linux-64/zlib-ng-2.3.3-hce19668_1.conda#1726acec19beeed1c764385cd8622405
 https://conda.anaconda.org/conda-forge/linux-64/libfreetype-2.15.0-ha770c72_0.conda#21c9cdb6ae69670a5a5066255af07a65
 https://conda.anaconda.org/conda-forge/linux-64/libopenblas-0.3.34-pthreads_hf13c14d_2.conda#7e19fcd73d7f0997d3cb3326d2586a86
@@ -75,7 +75,7 @@ https://conda.anaconda.org/conda-forge/noarch/pip-26.3.1-pyh145f28c_0.conda#9c9f
 https://conda.anaconda.org/conda-forge/noarch/pygments-2.21.0-pyhcf101f3_0.conda#2882dee445dfa45b0c5afce3ffb7730a
 https://conda.anaconda.org/conda-forge/noarch/python-dotenv-1.2.4-pyh5ded981_0.conda#394d85ce305a5405cebcb6caa443137b
 https://conda.anaconda.org/conda-forge/linux-64/pyyaml-6.0.3-py315h4aa9e2b_4.conda#025b75c6e75a3456bf4515caf3293f43
-https://conda.anaconda.org/conda-forge/linux-64/regex-2026.12.8-py315h55299fc_0.conda#fe7a710b71f6d82445cddb2a8ed03ee9
+https://conda.anaconda.org/conda-forge/linux-64/regex-2026.12.10-py315h55299fc_0.conda#f1e169b111caae9658d836cbe978f695
 https://conda.anaconda.org/conda-forge/linux-64/rpds-py-2026.9.1-py315h9eb62c9_1.conda#b391b2ddeaf6c7951558680a8959fb2a
 https://conda.anaconda.org/conda-forge/noarch/tqdm-4.70.1-pyhfa0c392_0.conda#ffc91f29264eeb8d3ba96fdc897316c3
 https://conda.anaconda.org/conda-forge/noarch/typing_extensions-4.16.0-pyhcf101f3_0.conda#c70ad746c22219b9700931707482992c
@@ -114,5 +114,5 @@ https://conda.anaconda.org/conda-forge/noarch/rich-click-1.9.9-pyhfa0c392_0.cond
 https://conda.anaconda.org/conda-forge/noarch/polars-2.2.0-pyh3138b34_2.conda#8be194145b50be7bfefe1fef1990ef0a
 https://conda.anaconda.org/conda-forge/noarch/requests-2.34.2-pyhcf101f3_0.conda#4a85203c1d80c1059086ae860836ffb9
 https://conda.anaconda.org/conda-forge/noarch/spectra-0.0.11-pyhd8ed1ab_2.conda#472239e4eb7b5a84bb96b3ed7e3a596a
-https://conda.anaconda.org/conda-forge/linux-64/tiktoken-0.14.0-py315hd96a89e_2.conda#603767a262ed67512a2121fb2a38de18
+https://conda.anaconda.org/conda-forge/linux-64/tiktoken-0.14.0-py315hd96a89e_3.conda#7b718a12a9c6d1a36834a28d3455a9c0
 https://conda.anaconda.org/bioconda/noarch/multiqc-1.35-pyhdfd78af_2.conda#a7234a0d651bec3e48215b3cfbe86321
