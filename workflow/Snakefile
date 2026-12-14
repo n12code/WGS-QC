@@ -22,9 +22,10 @@ MIN_RLEN = os.path.expandvars(config["trimming"]["min_read_length"])
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
 SUBSAMPLED = "02_subsampled"
+ASSEMBLED = "03_assembled"
 QC = f"{RESULTS}/qc"
 
-STAGES = [RAW, TRIMMED, SUBSAMPLED]
+STAGES = [RAW, TRIMMED, SUBSAMPLED, ASSEMBLED]
 
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
@@ -105,6 +106,11 @@ rule subsample:
         """
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
+
+rule assemble:
+    input:
+        r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
+        r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
 
 
 def get_seqkit_input(wc: Any) -> list[str]:
