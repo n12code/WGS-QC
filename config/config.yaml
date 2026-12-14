@@ -1,3 +1,5 @@
+cache: ""
+
 path:
   data_dir: "data"
   results_dir: "results"
@@ -5,7 +7,12 @@ path:
   conda_envs: ".snakemake/conda"
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"
-cache: ""
-coverage: "50"
-genome_size: "5.5mb"
-seed: "42"
+
+trimming:
+  phred_score: "20"
+  min_read_length: "50"
+
+subsampling:
+  coverage: "50"
+  genome_size: "5.5mb"
+  seed: "42"

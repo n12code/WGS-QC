@@ -1,4 +1,4 @@
-name: wgs_qc_check_subsample_env
+name: wgs_qc_multiqc_env
 channels:
   - conda-forge
   - bioconda

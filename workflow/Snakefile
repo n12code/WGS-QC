@@ -1,5 +1,4 @@
-import os
-import ntpath
+import os.path
 import polars as pl
 from typing import Any
 
@@ -7,21 +6,25 @@ configfile: "config/config.yaml"
 if os.path.exists("config/local.yaml"):
     configfile: "config/local.yaml"
 
+CACHE = os.path.expandvars(config["cache"])
+
 DATA = os.path.expandvars(config["path"]["data_dir"])
 RESULTS = os.path.expandvars(config["path"]["results_dir"])
 LOGS = os.path.expandvars(config["path"]["logs_dir"])
 
-CACHE = os.path.expandvars(config["cache"])
-COVG = os.path.expandvars(config["coverage"])
-GSIZE = os.path.expandvars(config["genome_size"])
-SEED = os.path.expandvars(config["seed"])
+COVG = os.path.expandvars(config["subsampling"]["coverage"])
+GSIZE = os.path.expandvars(config["subsampling"]["genome_size"])
+SEED = os.path.expandvars(config["subsampling"]["seed"])
+
+Q = os.path.expandvars(config["trimming"]["phred_score"])
+MIN_RLEN = os.path.expandvars(config["trimming"]["min_read_length"])
 
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
 SUBSAMPLED = "02_subsampled"
 QC = f"{RESULTS}/qc"
 
-STAGES = ["raw", "trimmed", "subsampled"]
+STAGES = [RAW, TRIMMED, SUBSAMPLED]
 
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
@@ -41,8 +44,8 @@ def ena(wc: Any, col: str) -> str:
 rule all:
     input:
         expand(f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2]),
-
-        f"{QC}/{TRIMMED}/multiqc_report.html",
+        expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
+        expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
 
 
 rule download:
@@ -77,34 +80,13 @@ rule trim:
         r2 = f"{DATA}/{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
         json = f"{LOGS}/{TRIMMED}/{{run}}.fastp.json",
         html = f"{LOGS}/{TRIMMED}/{{run}}.fastp.html",
+    params:
+        q = Q,
+        min_rlen = MIN_RLEN,
     conda: "envs/trim.yaml"
     shell:
         """
-        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q 20 --length_required 50
-        """
-
-def get_multiqc_input(wc: Any) -> list[str]:
-    if (wc.stage == "raw"):
-        return f"{RESULTS}/{RAW}/seqkit/sekqit_stats.tsv"
-    elif (wc.stage == "trimmed"):
-        return expand(f"{LOGS}/{TRIMMED}/{{run}}.fastp.json", run=RUNS)
-    elif (wc.stage == "subsampled")
-        return f"{RESULTS}/{SUBSAMPLES}/seqkit/sekqit_stats.tsv"
-    else:
-        raise ValueError(f"Unknown Stage: {wc.stage}")
-
-rule multiqc:
-    input:
-        get_multiqc_input
-    output:
-        f"{QC}/{{stage}}/multiqc/multiqc_report.html"
-    params:
-        outdir = lambda wildcards, output: ntpath.dirname(output[0]),
-        file = lambda widlcards, output: ntpath.basename(output[0]),
-    conda: "envs/multiqc.yaml"
-    shell:
-        """
-        multiqc {input} -o {params.outdir} -n {params.file} -f
+        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} --length_required {params.min_rlen}
         """
 
 rule subsample:
@@ -124,13 +106,48 @@ rule subsample:
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
 
-rule check_subsample:
+
+def get_seqkit_input(wc: Any) -> list[str]:
+    if (wc.stage == RAW):
+        return expand(f"{DATA}/{RAW}/{{run}}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+    elif (wc.stage == TRIMMED):
+        return expand(f"{DATA}/{TRIMMED}/{{run}}_{{read}}.clean.{FQ_EXT}", run=RUNS, read=[1, 2])
+    elif (wc.stage == SUBSAMPLED):
+        return expand(f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+    else:
+        raise ValueError(f"Unknown Stage: {wc.stage}")
+
+rule seqkit:
     input:
-        expand(f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2])
+        get_seqkit_input
     output:
-        tsv = f"{RESULTS}/{SUBSAMPLED}/seqkit/sekqit_stats.tsv"
-    conda: "envs/check_subsample.yaml"
+        f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv"
+    conda: "envs/seqkit.yaml"
     shell:
         """
-        seqkit stats --all --tabular {input} > {output.tsv}
+        seqkit stats --all --tabular {input} > {output}
+        """
+
+def get_multiqc_input(wc: Any) -> str | list[str]:
+    if (wc.stage == RAW):
+        return f"{QC}/{RAW}/seqkit/seqkit_stats.tsv"
+    elif (wc.stage == TRIMMED):
+        return expand(f"{LOGS}/{TRIMMED}/{{run}}.fastp.json", run=RUNS)
+    elif (wc.stage == SUBSAMPLED):
+        return f"{QC}/{SUBSAMPLED}/seqkit/seqkit_stats.tsv"
+    else:
+        raise ValueError(f"Unknown Stage: {wc.stage}")
+
+rule multiqc:
+    input:
+        get_multiqc_input
+    output:
+        f"{QC}/{{stage}}/multiqc/multiqc_report.html"
+    params:
+        outdir = lambda wildcards, output: os.path.dirname(output[0]),
+        file = lambda wildcards, output: os.path.basename(output[0]),
+    conda: "envs/multiqc.yaml"
+    shell:
+        """
+        multiqc {input} -o {params.outdir} -n {params.file} --force
         """
