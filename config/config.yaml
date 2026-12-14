@@ -1,5 +1,7 @@
 path:
   data_dir: "data"
+  results_dir: "results"
+  logs_dir: "logs"
   conda_envs: ".snakemake/conda"
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"
