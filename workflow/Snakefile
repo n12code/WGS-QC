@@ -129,7 +129,8 @@ rule assemble:
         assembler = config["shovill"]["assembler"],
         gsize = config["shovill"]["gsize"],
         minlen = config["shovill"]["minlen"],
-        ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024)
+        ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024),
+        graph_out = lambda wildcards, output: getattr(output, "graph", ""),
     threads: get_threads(config["shovill"]["cores_pct"])
     resources:
         mem_mb = get_mem_mb(config["shovill"]["ram_pct"])
@@ -148,6 +149,10 @@ rule assemble:
         mv results/assembly/{wildcards.run}/tmp_shovill/contigs.fa {output.contig}
         mv results/assembly/{wildcards.run}/tmp_shovill/shovill.corrections {output.corrections}
         mv results/assembly/{wildcards.run}/tmp_shovill/shovill.log {log}
+
+        if [ -n "{params.graph_out}"]; then
+            mv results/assembly/{wildcards.run}/tmp_shovill/params.assembler.* {graph.graph_out}
+        fi
 
         rm -rf results/assembly/{wildcards.run}/tmp_shovill/
         """
