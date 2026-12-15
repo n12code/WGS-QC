@@ -38,10 +38,10 @@ FQ_MD5 = "fastq_md5"
 wildcard_constraints:
     read = "[12]"
 
-def get_threads(pct):
+def get_threads(pct) -> int:
     return (max(1, math.floor(MAX_CORES * pct)))
 
-def get_mem_mb(pct):
+def get_mem_mb(pct) -> int:
     return (max(1024, math.floor(MAX_RAM * pct)))
 
 def ena(wc: Any, col: str) -> str:
@@ -50,7 +50,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_{{read}}.{FQ_EXT}", run=RUNS, read=[1, 2]),
+        expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
 
@@ -113,22 +113,39 @@ rule subsample:
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
 
+def get_shovill_ouputs():
+    assembler = config["shovill"]["assembler"]
+    outputs = {
+        "contig": f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.fa",
+        "corrections" : f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
+    }
+    if assembler == "spades" or assembler == "skesa":
+        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.gfa"
+    elif assembler == "velvet":
+        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.LastGraph"
+    elif assembler == "megahit":
+        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.fastg"
+    else:
+        raise ValueError(f"Unknown Assembler: {assembler}")
+    return outputs
+
 rule assemble:
     input:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
     output:
-        contig = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa",
-        corrections = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
+        **get_shovill_ouputs()
     log:
-        f"{LOG}/{ASSEMBLY}/{{run}}_shovill.log"
+        f"{LOGS}/{ASSEMBLY}/{{run}}_shovill.log"
     params:
         assembler = config["shovill"]["assembler"],
         gsize = config["species"]["gsize"],
         minlen = config["shovill"]["minlen"],
+        results = RESULTS,
+        assembly = ASSEMBLY,
         ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024),
         graph_out = lambda wildcards, output: getattr(output, "graph", ""),
-        
+        outdir = lambda wildcards, output: os.path.dirname(output.contig)
     threads: get_threads(config["shovill"]["cores_pct"])
     resources:
         mem_mb = get_mem_mb(config["shovill"]["ram_pct"])
@@ -142,18 +159,17 @@ rule assemble:
             --minlen {params.minlen} \
             --cpu {threads} \
             --ram {params.ram_gb} \
-            --outdir results/assembly/{wildcards.run}/tmp_shovill \
-            --force > /dev/null 2>&1
+            --outdir {params.outdir}/tmp_shovill \
+            --force > /dev/null 2>{log}
 
-        mv results/assembly/{wildcards.run}/tmp_shovill/contigs.fa {output.contig}
-        mv results/assembly/{wildcards.run}/tmp_shovill/shovill.corrections {output.corrections}
-        mv results/assembly/{wildcards.run}/tmp_shovill/shovill.log {log}
+        mv {params.outdir}/tmp_shovill/contigs.fa {output.contig}
+        mv {params.outdir}/tmp_shovill/shovill.corrections {output.corrections}
 
         if [ -n "{params.graph_out}" ]; then
-            mv results/assembly/{wildcards.run}/tmp_shovill/params.assembler.* {params.graph_out}
+            mv {params.outdir}/tmp_shovill/{params.assembler}.* {params.graph_out}
         fi
 
-        rm -rf results/assembly/{wildcards.run}/tmp_shovill/
+        rm -rf {params.outdir}/tmp_shovill/
         """
 
 def get_seqkit_input(wc: Any) -> list[str]:

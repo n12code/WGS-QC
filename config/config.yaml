@@ -4,22 +4,21 @@ path:
   data_dir: "data"
   results_dir: "results"
   logs_dir: "logs"
-  conda_envs: ".snakemake/conda"
-  conda_pkgs_dir: ""
+  conda_envs: ".snakemake/conda" 
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"
 
 trimming:
-  phred_score: "20"
-  min_read_length: "50"
+  phred_score: 20
+  min_read_length: 50
 
 subsampling:
-  coverage: "50"
+  coverage: 50
   seed: "42"
 
 resources:
-  max_cores: 16
-  max_ram_gb: 14
+  max_cores: 4
+  max_ram_gb: 8
 
 shovill:
   assembler: "skesa"
