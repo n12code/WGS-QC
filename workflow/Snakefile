@@ -1,4 +1,5 @@
 import os.path
+import math
 import polars as pl
 from typing import Any
 
@@ -12,15 +13,11 @@ DATA = os.path.expandvars(config["path"]["data_dir"])
 RESULTS = os.path.expandvars(config["path"]["results_dir"])
 LOGS = os.path.expandvars(config["path"]["logs_dir"])
 
-COVG = os.path.expandvars(config["subsampling"]["coverage"])
-GSIZE = os.path.expandvars(config["subsampling"]["gsize"])
-SEED = os.path.expandvars(config["subsampling"]["seed"])
+COVG = config["subsampling"]["coverage"]
+SEED = config["subsampling"]["seed"]
 
-MAX_CORES = os.path.expandvars(config["resources"]["max_cores"])
-MAX_RAM = os.path.expandvars(config["resources"]["max_ram"]) * 1024
-
-Q = os.path.expandvars(config["trimming"]["phred_score"])
-MIN_RLEN = os.path.expandvars(config["trimming"]["min_read_length"])
+MAX_CORES = config["resources"]["max_cores"]
+MAX_RAM = config["resources"]["max_ram_gb"] * 1024
 
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
@@ -31,7 +28,7 @@ ASSEMBLY = "assembly"
 
 STAGES = [RAW, TRIMMED, SUBSAMPLED]
 
-SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
+SAMPLES = pl.read_csv(os.path.expandvars(config["path"]["samples"]), separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
 
 FQ_EXT = "fastq.gz"
@@ -64,14 +61,13 @@ rule download:
     params:
         url = lambda wc: ena(wc, FQ_FTP),
         md5 = lambda wc: ena(wc, FQ_MD5),
-        cache = CACHE,
     retries: 3
     conda: "envs/download.yaml"
     shell:
         r"""
         name=$(basename {output})
-        if [ -n "{params.cache}" ] \
-           && rclone copyto "{params.cache}/raw/$name" {output} 2>/dev/null \
+        if [ -n "{CACHE}" ] \
+           && rclone copyto "{CACHE}/raw/$name" {output} 2>/dev/null \
            && echo "{params.md5}  {output}" | md5sum -c --quiet -; then
             echo "cache hit: $name"
         else
@@ -91,8 +87,8 @@ rule trim:
         json = f"{LOGS}/{TRIMMED}/{{run}}.fastp.json",
         html = f"{LOGS}/{TRIMMED}/{{run}}.fastp.html",
     params:
-        q = Q,
-        min_rlen = MIN_RLEN,
+        q = config["trimming"]["phred_score"],
+        min_rlen = config["trimming"]["min_read_length"],
     conda: "envs/trim.yaml"
     shell:
         """
@@ -107,13 +103,11 @@ rule subsample:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
     params:
-        covg = COVG,
-        gsize = GSIZE,
-        seed = SEED,
+        gsize = config["species"]["gsize"],
     conda: "envs/subsample.yaml"
     shell:
         """
-        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
+        rasusa reads --genome-size {params.gsize} --coverage {COVG} --seed {SEED} -o {output.r1} -o {output.r2} {input} 
         """
 
 rule assemble:
@@ -123,24 +117,26 @@ rule assemble:
     output:
         contig = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa",
         corrections = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
-    logs:
+    log:
         f"{LOG}/{ASSEMBLY}/{{run}}_shovill.log"
     params:
         assembler = config["shovill"]["assembler"],
-        gsize = config["shovill"]["gsize"],
+        gsize = config["species"]["gsize"],
         minlen = config["shovill"]["minlen"],
         ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024),
         graph_out = lambda wildcards, output: getattr(output, "graph", ""),
+        
     threads: get_threads(config["shovill"]["cores_pct"])
     resources:
         mem_mb = get_mem_mb(config["shovill"]["ram_pct"])
+    conda: "envs/assemble.yaml"
     shell:
         """
         shovill --R1 {input.r1} --R2 {input.r2} \
             --assembler {params.assembler} \
-            --gsize {params.gsize} \ 
+            --gsize {params.gsize} \
             --depth 0 \
-            --minlen {params.minlen} \ 
+            --minlen {params.minlen} \
             --cpu {threads} \
             --ram {params.ram_gb} \
             --outdir results/assembly/{wildcards.run}/tmp_shovill \
@@ -150,16 +146,12 @@ rule assemble:
         mv results/assembly/{wildcards.run}/tmp_shovill/shovill.corrections {output.corrections}
         mv results/assembly/{wildcards.run}/tmp_shovill/shovill.log {log}
 
-        if [ -n "{params.graph_out}"]; then
-            mv results/assembly/{wildcards.run}/tmp_shovill/params.assembler.* {graph.graph_out}
+        if [ -n "{params.graph_out}" ]; then
+            mv results/assembly/{wildcards.run}/tmp_shovill/params.assembler.* {params.graph_out}
         fi
 
         rm -rf results/assembly/{wildcards.run}/tmp_shovill/
         """
-
-    f"{QC}/{ASSEMBLY}/quast/"
-    f"{QC}/{ASSEMBLY}/checkm2/"
-    f"{QC}/{ASSEMBLY}/multiqc/"
 
 def get_seqkit_input(wc: Any) -> list[str]:
     if (wc.stage == RAW):

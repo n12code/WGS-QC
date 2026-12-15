@@ -5,6 +5,7 @@ path:
   results_dir: "results"
   logs_dir: "logs"
   conda_envs: ".snakemake/conda"
+  conda_pkgs_dir: ""
   candidates: "config/candidates.tsv"
   samples: "config/samples.tsv"
 
@@ -14,7 +15,6 @@ trimming:
 
 subsampling:
   coverage: "50"
-  gsize: "5.5M"
   seed: "42"
 
 resources:
@@ -23,7 +23,9 @@ resources:
 
 shovill:
   assembler: "skesa"
-  gsize: "5.5M"
   minlen: 200
   cores_pct: 0.50
   ram_pct: 0.45
+
+species:
+  gsize: "5.5M"
