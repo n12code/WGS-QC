@@ -61,13 +61,14 @@ rule download:
     params:
         url = lambda wc: ena(wc, FQ_FTP),
         md5 = lambda wc: ena(wc, FQ_MD5),
+        cache = CACHE,
     retries: 3
     conda: "envs/download.yaml"
     shell:
         r"""
         name=$(basename {output})
-        if [ -n "{CACHE}" ] \
-           && rclone copyto "{CACHE}/raw/$name" {output} 2>/dev/null \
+        if [ -n "{params.cache}" ] \
+           && rclone copyto "{params.cache}/raw/$name" {output} 2>/dev/null \
            && echo "{params.md5}  {output}" | md5sum -c --quiet -; then
             echo "cache hit: $name"
         else
@@ -104,10 +105,12 @@ rule subsample:
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
     params:
         gsize = config["species"]["gsize"],
+        covg = COVG,
+        seed = SEED,
     conda: "envs/subsample.yaml"
     shell:
         """
-        rasusa reads --genome-size {params.gsize} --coverage {COVG} --seed {SEED} -o {output.r1} -o {output.r2} {input} 
+        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
 
 rule assemble:
