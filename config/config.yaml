@@ -14,5 +14,16 @@ trimming:
 
 subsampling:
   coverage: "50"
-  genome_size: "5.5mb"
+  gsize: "5.5M"
   seed: "42"
+
+resources:
+  max_cores: 16
+  max_ram_gb: 14
+
+shovill:
+  assembler: "skesa"
+  gsize: "5.5M"
+  minlen: 200
+  cores_pct: 0.50
+  ram_pct: 0.45

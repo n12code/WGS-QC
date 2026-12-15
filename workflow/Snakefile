@@ -13,8 +13,11 @@ RESULTS = os.path.expandvars(config["path"]["results_dir"])
 LOGS = os.path.expandvars(config["path"]["logs_dir"])
 
 COVG = os.path.expandvars(config["subsampling"]["coverage"])
-GSIZE = os.path.expandvars(config["subsampling"]["genome_size"])
+GSIZE = os.path.expandvars(config["subsampling"]["gsize"])
 SEED = os.path.expandvars(config["subsampling"]["seed"])
+
+MAX_CORES = os.path.expandvars(config["resources"]["max_cores"])
+MAX_RAM = os.path.expandvars(config["resources"]["max_ram"]) * 1024
 
 Q = os.path.expandvars(config["trimming"]["phred_score"])
 MIN_RLEN = os.path.expandvars(config["trimming"]["min_read_length"])
@@ -22,10 +25,11 @@ MIN_RLEN = os.path.expandvars(config["trimming"]["min_read_length"])
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
 SUBSAMPLED = "02_subsampled"
-ASSEMBLED = "03_assembled"
 QC = f"{RESULTS}/qc"
 
-STAGES = [RAW, TRIMMED, SUBSAMPLED, ASSEMBLED]
+ASSEMBLY = "assembly"
+
+STAGES = [RAW, TRIMMED, SUBSAMPLED]
 
 SAMPLES = pl.read_csv(config["path"]["samples"], separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
@@ -37,6 +41,11 @@ FQ_MD5 = "fastq_md5"
 wildcard_constraints:
     read = "[12]"
 
+def get_threads(pct):
+    return (max(1, math.floor(MAX_CORES * pct)))
+
+def get_mem_mb(pct):
+    return (max(1024, math.floor(MAX_RAM * pct)))
 
 def ena(wc: Any, col: str) -> str:
     row = SAMPLES.filter(pl.col("run_accession") == wc.run).row(0, named=True)
@@ -111,7 +120,41 @@ rule assemble:
     input:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
+    output:
+        contig = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa",
+        corrections = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
+    logs:
+        f"{LOG}/{ASSEMBLY}/{{run}}_shovill.log"
+    params:
+        assembler = config["shovill"]["assembler"],
+        gsize = config["shovill"]["gsize"],
+        minlen = config["shovill"]["minlen"],
+        ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024)
+    threads: get_threads(config["shovill"]["cores_pct"])
+    resources:
+        mem_mb = get_mem_mb(config["shovill"]["ram_pct"])
+    shell:
+        """
+        shovill --R1 {input.r1} --R2 {input.r2} \
+            --assembler {params.assembler} \
+            --gsize {params.gsize} \ 
+            --depth 0 \
+            --minlen {params.minlen} \ 
+            --cpu {threads} \
+            --ram {params.ram_gb} \
+            --outdir results/assembly/{wildcards.run}/tmp_shovill \
+            --force > /dev/null 2>&1
 
+        mv results/assembly/{wildcards.run}/tmp_shovill/contigs.fa {output.contig}
+        mv results/assembly/{wildcards.run}/tmp_shovill/shovill.corrections {output.corrections}
+        mv results/assembly/{wildcards.run}/tmp_shovill/shovill.log {log}
+
+        rm -rf results/assembly/{wildcards.run}/tmp_shovill/
+        """
+
+    f"{QC}/{ASSEMBLY}/quast/"
+    f"{QC}/{ASSEMBLY}/checkm2/"
+    f"{QC}/{ASSEMBLY}/multiqc/"
 
 def get_seqkit_input(wc: Any) -> list[str]:
     if (wc.stage == RAW):

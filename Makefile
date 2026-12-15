@@ -19,10 +19,10 @@ install:
 	uv sync
 
 snake:
-	$(RUN) snakemake -c4 -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+	$(RUN) snakemake --cores $(CORES) --resources $$(($(RAM)*1024)) -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 snake_re:
-	$(RUN) snakemake -c4 -p --rerun-incomplete --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+	$(RUN) snakemake --cores $(CORES) --resources $$(($(RAM)*1024))  --rerun-incomplete --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."
