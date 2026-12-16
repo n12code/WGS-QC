@@ -47,10 +47,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        f"{RESULTS}/{ASSEMBLY}/ERR5530332/ERR5530332.shovill_skesa.contigs.fa",
-        f"{RESULTS}/{ASSEMBLY}/ERR5530351/ERR5530351.shovill_skesa.contigs.fa",
-        f"{RESULTS}/{ASSEMBLY}/ERR5530363/ERR5530363.shovill_skesa.contigs.fa",
-        #expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
+        # expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
 
@@ -65,7 +62,8 @@ rule download:
     retries: 3
     threads: 1
     resources:
-        mem_mb: 512
+        mem_mb = 128
+    benchmark: repeat("benchmarks/{run}_{read}.download.tsv", 3)
     conda: "envs/download.yaml"
     shell:
         r"""
@@ -93,9 +91,10 @@ rule trim:
     params:
         q = config["trimming"]["phred_score"],
         min_rlen = config["trimming"]["min_read_length"],
-    threads: 4
+    threads: 2
     resources:
-        mem_mb = 2048
+        mem_mb = 3072
+    benchmark: repeat("benchmarks/{run}.trim.tsv", 3)
     conda: "envs/trim.yaml"
     shell:
         """
@@ -115,8 +114,9 @@ rule subsample:
         seed = SEED,
     threads: 1
     resources:
-        mem_mb = 1024
+        mem_mb = 128
     conda: "envs/subsample.yaml"
+    benchmark: repeat("benchmarks/{run}.subsample.tsv", 3)
     shell:
         """
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
@@ -149,11 +149,10 @@ rule assemble:
         ram_gb = config["shovill"]["ram_gb"],
         outdir = lambda wildcards, output: os.path.dirname(output.contig),
         graph_ext = lambda wildcards, output: os.path.splitext(output.graph)[1].lstrip("."),
-    threads: 2
+    threads: 1
     resources:
-        mem_mb = 4096
+        mem_mb = 5120
     conda: "envs/assemble.yaml"
-    benchmark: repeat("benchmarks/{run}.align.tsv", 3)
     shell:
         """
         shovill --R1 {input.r1} --R2 {input.r2} \
@@ -190,8 +189,9 @@ rule seqkit:
         f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv"
     threads: 6
     resources:
-        mem_mb = 1024
+        mem_mb = 256
     conda: "envs/seqkit.yaml"
+    benchmark: repeat("benchmarks/{stage}.seqkit.tsv", 3)
     shell:
         """
         seqkit stats --threads {threads} --all --tabular {input} > {output}
@@ -217,8 +217,9 @@ rule multiqc:
         file = lambda wildcards, output: os.path.basename(output[0]),
     threads: 1
     resources:
-        mem_mb: 3072
+        mem_mb = 512
     conda: "envs/multiqc.yaml"
+    benchmark: repeat("benchmarks/{stage}.multiqc.tsv", 3)
     shell:
         """
         multiqc {input} -o {params.outdir} -n {params.file} --force

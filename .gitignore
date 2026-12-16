@@ -1,7 +1,6 @@
 .snakemake/
 .venv/
 logs/
-benchmarks/
 config.mk
 config/local.yaml
 
