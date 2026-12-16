@@ -47,7 +47,7 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        # expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
+        expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
 
@@ -63,7 +63,6 @@ rule download:
     threads: 1
     resources:
         mem_mb = 128
-    benchmark: repeat("benchmarks/{run}_{read}.download.tsv", 3)
     conda: "envs/download.yaml"
     shell:
         r"""
@@ -94,7 +93,6 @@ rule trim:
     threads: 2
     resources:
         mem_mb = 3072
-    benchmark: repeat("benchmarks/{run}.trim.tsv", 3)
     conda: "envs/trim.yaml"
     shell:
         """
@@ -116,7 +114,6 @@ rule subsample:
     resources:
         mem_mb = 128
     conda: "envs/subsample.yaml"
-    benchmark: repeat("benchmarks/{run}.subsample.tsv", 3)
     shell:
         """
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
@@ -191,7 +188,6 @@ rule seqkit:
     resources:
         mem_mb = 256
     conda: "envs/seqkit.yaml"
-    benchmark: repeat("benchmarks/{stage}.seqkit.tsv", 3)
     shell:
         """
         seqkit stats --threads {threads} --all --tabular {input} > {output}
@@ -219,7 +215,6 @@ rule multiqc:
     resources:
         mem_mb = 512
     conda: "envs/multiqc.yaml"
-    benchmark: repeat("benchmarks/{stage}.multiqc.tsv", 3)
     shell:
         """
         multiqc {input} -o {params.outdir} -n {params.file} --force
