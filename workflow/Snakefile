@@ -16,9 +16,6 @@ LOGS = os.path.expandvars(config["path"]["logs_dir"])
 COVG = config["subsampling"]["coverage"]
 SEED = config["subsampling"]["seed"]
 
-MAX_CORES = config["resources"]["max_cores"]
-MAX_RAM = config["resources"]["max_ram_gb"] * 1024
-
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
 SUBSAMPLED = "02_subsampled"
@@ -27,6 +24,12 @@ QC = f"{RESULTS}/qc"
 ASSEMBLY = "assembly"
 
 STAGES = [RAW, TRIMMED, SUBSAMPLED]
+GRAPH_EXT = {
+    "spades": "gfa",
+    "skesa": "gfa",
+    "megahit": "fastg",
+    "velvet": "LastGraph",
+}
 
 SAMPLES = pl.read_csv(os.path.expandvars(config["path"]["samples"]), separator="\t")
 RUNS = SAMPLES["run_accession"].to_list()
@@ -38,19 +41,16 @@ FQ_MD5 = "fastq_md5"
 wildcard_constraints:
     read = "[12]"
 
-def get_threads(pct) -> int:
-    return (max(1, math.floor(MAX_CORES * pct)))
-
-def get_mem_mb(pct) -> int:
-    return (max(1024, math.floor(MAX_RAM * pct)))
-
 def ena(wc: Any, col: str) -> str:
     row = SAMPLES.filter(pl.col("run_accession") == wc.run).row(0, named=True)
     return row[col].split(";")[int(wc.read) - 1]
 
 rule all:
     input:
-        expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
+        f"{RESULTS}/{ASSEMBLY}/ERR5530332/ERR5530332.shovill_skesa.contigs.fa",
+        f"{RESULTS}/{ASSEMBLY}/ERR5530351/ERR5530351.shovill_skesa.contigs.fa",
+        f"{RESULTS}/{ASSEMBLY}/ERR5530363/ERR5530363.shovill_skesa.contigs.fa",
+        #expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
 
@@ -63,6 +63,9 @@ rule download:
         md5 = lambda wc: ena(wc, FQ_MD5),
         cache = CACHE,
     retries: 3
+    threads: 1
+    resources:
+        mem_mb: 512
     conda: "envs/download.yaml"
     shell:
         r"""
@@ -90,10 +93,13 @@ rule trim:
     params:
         q = config["trimming"]["phred_score"],
         min_rlen = config["trimming"]["min_read_length"],
+    threads: 4
+    resources:
+        mem_mb = 2048
     conda: "envs/trim.yaml"
     shell:
         """
-        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} --length_required {params.min_rlen}
+        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} -w {threads} --length_required {params.min_rlen}
         """
 
 rule subsample:
@@ -107,24 +113,23 @@ rule subsample:
         gsize = config["species"]["gsize"],
         covg = COVG,
         seed = SEED,
+    threads: 1
+    resources:
+        mem_mb = 1024
     conda: "envs/subsample.yaml"
     shell:
         """
         rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
         """
 
-def get_shovill_ouputs():
+def get_shovill_outputs():
     assembler = config["shovill"]["assembler"]
     outputs = {
         "contig": f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.fa",
         "corrections" : f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
     }
-    if assembler == "spades" or assembler == "skesa":
-        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.gfa"
-    elif assembler == "velvet":
-        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.LastGraph"
-    elif assembler == "megahit":
-        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.fastg"
+    if assembler in GRAPH_EXT:
+        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.{GRAPH_EXT[assembler]}"
     else:
         raise ValueError(f"Unknown Assembler: {assembler}")
     return outputs
@@ -134,22 +139,21 @@ rule assemble:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
     output:
-        **get_shovill_ouputs()
+        **get_shovill_outputs()
     log:
         f"{LOGS}/{ASSEMBLY}/{{run}}_shovill.log"
     params:
         assembler = config["shovill"]["assembler"],
         gsize = config["species"]["gsize"],
         minlen = config["shovill"]["minlen"],
-        results = RESULTS,
-        assembly = ASSEMBLY,
-        ram_gb = lambda wildcards, resources: max(1, resources.mem_mb // 1024),
-        graph_out = lambda wildcards, output: getattr(output, "graph", ""),
-        outdir = lambda wildcards, output: os.path.dirname(output.contig)
-    threads: get_threads(config["shovill"]["cores_pct"])
+        ram_gb = config["shovill"]["ram_gb"],
+        outdir = lambda wildcards, output: os.path.dirname(output.contig),
+        graph_ext = lambda wildcards, output: os.path.splitext(output.graph)[1].lstrip("."),
+    threads: 2
     resources:
-        mem_mb = get_mem_mb(config["shovill"]["ram_pct"])
+        mem_mb = 4096
     conda: "envs/assemble.yaml"
+    benchmark: repeat("benchmarks/{run}.align.tsv", 3)
     shell:
         """
         shovill --R1 {input.r1} --R2 {input.r2} \
@@ -164,10 +168,7 @@ rule assemble:
 
         mv {params.outdir}/tmp_shovill/contigs.fa {output.contig}
         mv {params.outdir}/tmp_shovill/shovill.corrections {output.corrections}
-
-        if [ -n "{params.graph_out}" ]; then
-            mv {params.outdir}/tmp_shovill/{params.assembler}.* {params.graph_out}
-        fi
+        mv {params.outdir}/tmp_shovill/{params.assembler}.{params.graph_ext} {output.graph}
 
         rm -rf {params.outdir}/tmp_shovill/
         """
@@ -187,10 +188,13 @@ rule seqkit:
         get_seqkit_input
     output:
         f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv"
+    threads: 6
+    resources:
+        mem_mb = 1024
     conda: "envs/seqkit.yaml"
     shell:
         """
-        seqkit stats --all --tabular {input} > {output}
+        seqkit stats --threads {threads} --all --tabular {input} > {output}
         """
 
 def get_multiqc_input(wc: Any) -> str | list[str]:
@@ -211,6 +215,9 @@ rule multiqc:
     params:
         outdir = lambda wildcards, output: os.path.dirname(output[0]),
         file = lambda wildcards, output: os.path.basename(output[0]),
+    threads: 1
+    resources:
+        mem_mb: 3072
     conda: "envs/multiqc.yaml"
     shell:
         """

@@ -19,13 +19,13 @@ install:
 	uv sync
 
 snake:
-	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024)) -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024)) --default-resources mem_mb=1024 -p --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 snake_dry:
-	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024)) -p -n --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024)) --default-resources mem_mb=1024 -p -n --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 snake_re:
-	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024))  --rerun-incomplete --use-conda --conda-prefix $(PATH_CONDA_ENVS)
+	$(RUN) snakemake --cores $(RESOURCES_MAX_CORES) --resources mem_mb=$$(($(RESOURCES_MAX_RAM_GB)*1024)) --default-resources mem_mb=1024 --rerun-incomplete --use-conda --conda-prefix $(PATH_CONDA_ENVS)
 
 yaml: $(MK_FILE)
 	@echo "Generated $(MK_FILE) from $(YAML_FILE)."

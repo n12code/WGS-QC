@@ -14,7 +14,7 @@ trimming:
 
 subsampling:
   coverage: 50
-  seed: "42"
+  seed: 42
 
 resources:
   max_cores: 4
@@ -23,8 +23,7 @@ resources:
 shovill:
   assembler: "skesa"
   minlen: 200
-  cores_pct: 0.50
-  ram_pct: 0.45
+  ram_gb: 8
 
 species:
   gsize: "5.5M"
