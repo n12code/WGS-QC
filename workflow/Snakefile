@@ -48,9 +48,13 @@ def ena(wc: Any, col: str) -> str:
 rule all:
     input:
         expand(f"{RESULTS}/assembly/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
+
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
-        directory(f"{DATA}/taxonomy/{K2_DB}"),
+
+        expand(f"{RESULTS}/taxonomy/kraken2/{{run}}.kraken", run=RUNS),
+        expand(f"{RESULTS}/taxonomy/bracken/{{run}}.breport", run=RUNS),
+        expand(f"{RESULTS}/taxonomy/bracken/{{run}}.braken", run=RUNS),
 
 
 rule download_raw_fq:
@@ -209,7 +213,7 @@ rule download_k2_db:
         f"{LOGS}/taxonomy/download_k2_db.log"
     threads: 1
     resources:
-        mem_mb= 256
+        mem_mb= 128
     retries: 3
     conda: "envs/download_k2_db.yaml"
     shell:
@@ -237,9 +241,62 @@ rule download_k2_db:
         fi
         """
 
-rule k2_bracken:
+rule kraken2:
     input:
-        directory(f"{DATA}/taxonomy/{K2_DB}")
+        db = f"{DATA}/taxonomy/{K2_DB}",
+        r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
+        r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
+    output:
+        report = f"{RESULTS}/taxonomy/kraken2/{{run}}.kreport",
+        output = f"{RESULTS}/taxonomy/kraken2/{{run}}.kraken",
+    log:
+        f"{LOGS}/taxonomy/{{run}}_kraken2.log"
+    conda: "envs/kraken2.yaml"
+    threads: 10
+    resources:
+        mem_mb = 8192
+    shell:
+        """
+        exec 2>{log}
+        kraken2 \
+            --db {input.db} \
+            --threads {threads} \
+            --paired \
+            --use-names \
+            --memory-mapping
+            --report {output.report} \
+            {input.r1} {input.r2} > {output.output}
+        """
+
+rule bracken:
+    input:
+        db = f"{DATA}/taxonomy/{K2_DB}",
+        report = f"{RESULTS}/taxonomy/kraken2/{{run}}.kreport",
+    output:
+        report = f"{RESULTS}/taxonomy/bracken/{{run}}.breport",
+        output = f"{RESULTS}/taxonomy/bracken/{{run}}.braken",
+    params:
+        rlen = 50#UPDATE
+    log:
+        f"{LOGS}/taxonomy/{{run}}_bracken.log"
+    conda: "envs/bracken.yaml"
+    threads: 1
+    resources:
+        mem_mb = 128
+    shell:
+        """
+        exec 2>{log}
+        bracken \
+            -d {input.db} \
+            -i {input.report} \
+            -o {output.output} \
+            -w {output.report} \
+            -r {params.rlen} \
+            -l S \
+            -t 10
+        """
+
+
 
 def get_seqkit_input(wc: Any) -> list[str]:
     if (wc.stage == RAW):
