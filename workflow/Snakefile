@@ -146,7 +146,7 @@ rule assemble:
         ram_gb = config["shovill"]["ram_gb"],
         outdir = lambda wildcards, output: os.path.dirname(output.contig),
         graph_ext = lambda wildcards, output: os.path.splitext(output.graph)[1].lstrip("."),
-    threads: 1
+    threads: 2
     resources:
         mem_mb = 5120
     conda: "envs/assemble.yaml"
@@ -160,7 +160,7 @@ rule assemble:
             --cpu {threads} \
             --ram {params.ram_gb} \
             --outdir {params.outdir}/tmp_shovill \
-            --force > /dev/null 2>{log}
+            --force > {log} 2>&1
 
         mv {params.outdir}/tmp_shovill/contigs.fa {output.contig}
         mv {params.outdir}/tmp_shovill/shovill.corrections {output.corrections}
