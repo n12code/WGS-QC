@@ -57,8 +57,7 @@ rule download_raw_fq:
     output:
         f"{DATA}/{RAW}/{{run}}_{{read}}.{FQ_EXT}"
     log:
-        rclone = f"{LOGS}/{RAW}/{{run}}_{{read}}_rlcone.log",
-        aria2c = f"{LOGS}/{RAW}/{{run}}_{{read}}_aria2c.log",
+        f"{LOGS}/{RAW}/{{run}}_{{read}}_download_raw_fq.log",
     params:
         url = lambda wc: ena(wc, FQ_FTP),
         md5 = lambda wc: ena(wc, FQ_MD5),
@@ -70,15 +69,21 @@ rule download_raw_fq:
     conda: "envs/download_raw_fq.yaml"
     shell:
         r"""
+        exec > {log} 2> &1
         name=$(basename {output})
+
         if [ -n "{params.cache}" ] \
-           && rclone copyto "{params.cache}/raw/$name" {output} > {log.rclone} 2>&1 \
-           && echo "{params.md5}  {output}" | md5sum -c --quiet -; then
+           && rclone copyto "{params.cache}/raw/$name" {output} \
+           && echo "{params.md5}  {output}" \
+           | md5sum -c --quiet -; then
             echo "cache hit: $name"
         else
             rm -rf {output}
-            aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
-                   -d $(dirname {output}) -o $name ftp://{params.url} > {log.aria2c} 2>&1
+            aria2c \
+                -x 4 -s 4 \
+                --allow-overwrite=true \
+                --checksum=md5={params.md5} \
+                -d $(dirname {output}) -o $name ftp://{params.url}
         fi
         """
 
@@ -91,7 +96,7 @@ rule trim:
         r2 = f"{DATA}/{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
         json = f"{LOGS}/{TRIMMED}/{{run}}.fastp.json",
         html = f"{LOGS}/{TRIMMED}/{{run}}.fastp.html",
-    log: f"{LOGS}/{TRIMMED}/{{run}}_fastp.log"
+    log: f"{LOGS}/{TRIMMED}/{{run}}_trim.log"
     params:
         q = config["trimming"]["phred_score"],
         min_rlen = config["trimming"]["min_read_length"],
@@ -101,7 +106,17 @@ rule trim:
     conda: "envs/trim.yaml"
     shell:
         """
-        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} -w {threads} --length_required {params.min_rlen} > {log} 2>&1
+        exec > {log} 2> &1
+        fastp \
+            -i {input.r1} -I {input.r2} \
+            -o {output.r1} -O {output.r2} \
+            -j {output.json} -h {output.html} \
+            --detect_adapter_for_pe \
+            --correction \
+            --length_required {params.min_rlen}
+            -q {params.q} \
+            -w {threads} \
+            -p \
         """
 
 rule subsample:
@@ -111,7 +126,7 @@ rule subsample:
     output:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
-    log: f"{LOGS}/{SUBSAMPLED}/{{run}}_rasusa.log"
+    log: f"{LOGS}/{SUBSAMPLED}/{{run}}_subsample.log"
     params:
         gsize = config["species"]["gsize"],
         covg = COVG,
@@ -122,7 +137,13 @@ rule subsample:
     conda: "envs/subsample.yaml"
     shell:
         """
-        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} > {log} 2>&1
+        exec > {log} 2> &1
+        rasusa reads \
+            --genome-size {params.gsize} \
+            --coverage {params.covg} \
+            --seed {params.seed} \
+            -o {output.r1} -o {output.r2} \
+            {input}
         """
 
 def get_shovill_outputs():
@@ -144,7 +165,7 @@ rule assemble:
     output:
         **get_shovill_outputs()
     log:
-        f"{LOGS}/assembly/{{run}}_shovill.log"
+        f"{LOGS}/assembly/{{run}}_assemble.log"
     params:
         assembler = config["shovill"]["assembler"],
         gsize = config["species"]["gsize"],
@@ -159,7 +180,9 @@ rule assemble:
     conda: "envs/assemble.yaml"
     shell:
         """
-        shovill --R1 {input.r1} --R2 {input.r2} \
+        exec > {log} 2> &1
+        shovill \
+            --R1 {input.r1} --R2 {input.r2} \
             --assembler {params.assembler} \
             --gsize {params.gsize} \
             --depth 0 \
@@ -167,7 +190,7 @@ rule assemble:
             --cpu {threads} \
             --ram {params.ram_gb} \
             --outdir {params.outdir}/tmp_shovill \
-            --force > {log} 2>&1
+            --force
 
         mv {params.outdir}/tmp_shovill/contigs.fa {output.contig}
         mv {params.outdir}/tmp_shovill/shovill.corrections {output.corrections}
@@ -183,7 +206,7 @@ rule download_k2_db:
         url = config["k2_db"]["url"],
         md5 = config["k2_db"]["md5"],
     log:
-        f"{LOGS}/taxonomy/"
+        f"{LOGS}/taxonomy/download_k2_db.log"
     threads: 1
     resources:
         mem_mb= 256
@@ -191,15 +214,32 @@ rule download_k2_db:
     conda: "envs/download_k2_db.yaml"
     shell:
         """
+        exec > {log} 2> &1
         dirname=$(dirname {output}
         basename=$(basename {output}
-        aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
-            -d $dirname/tmp -o $basename.tar.gz {params.url} > {log} 2>&1
+        
+        aria2c \
+            -x 4 -s 4 \
+            --allow-overwrite=true \
+            --checksum=md5={params.md5} \
+            -d $dirname/tmp -o $basename.tar.gz {params.url}
+        
         mkdir -p {output}
-        tar -xzvf $dirname/tmp/$basename.tar.gz -C {output}\
+        
+        tar -xzvf $dirname/tmp/$basename.tar.gz -C {output}
         rm -rf $dirname/tmp
+
+        if ! [-f {output}/hash.k2d]; then
+            echo "extraction failed"
+        
+        else
+            echo "download successful"
+        fi
         """
 
+rule k2_bracken:
+    input:
+        directory(f"{DATA}/taxonomy/{K2_DB}")
 
 def get_seqkit_input(wc: Any) -> list[str]:
     if (wc.stage == RAW):
@@ -224,7 +264,11 @@ rule seqkit:
     conda: "envs/seqkit.yaml"
     shell:
         """
-        seqkit stats --threads {threads} --all --tabular {input} > {output} 2>{log}
+        exec > {log} 2> &1
+        seqkit stats \
+            --all \
+            --threads {threads} \
+            --tabular {input} > {output}
         """
 
 def get_multiqc_input(wc: Any) -> str | list[str]:
@@ -253,5 +297,9 @@ rule multiqc:
     conda: "envs/multiqc.yaml"
     shell:
         """
-        multiqc {input} -o {params.outdir} -n {params.file} --force > {log} 2>&1
+        exec > {log} 2> &1
+        multiqc \
+            {input} \
+            --force \
+            -o {params.outdir} -n {params.file} 
         """
