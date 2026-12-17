@@ -55,6 +55,9 @@ rule all:
 rule download:
     output:
         f"{DATA}/{RAW}/{{run}}_{{read}}.{FQ_EXT}"
+    log:
+        rclone = f"{LOGS}/{RAW}/{{run}}_{{read}}_rlcone.log",
+        aria2c = f"{LOGS}/{RAW}/{{run}}_{{read}}_aria2c.log",
     params:
         url = lambda wc: ena(wc, FQ_FTP),
         md5 = lambda wc: ena(wc, FQ_MD5),
@@ -68,13 +71,13 @@ rule download:
         r"""
         name=$(basename {output})
         if [ -n "{params.cache}" ] \
-           && rclone copyto "{params.cache}/raw/$name" {output} 2>/dev/null \
+           && rclone copyto "{params.cache}/raw/$name" {output} > {log.rclone} 2>&1 \
            && echo "{params.md5}  {output}" | md5sum -c --quiet -; then
             echo "cache hit: $name"
         else
             rm -rf {output}
             aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
-                   -d $(dirname {output}) -o $name ftp://{params.url}
+                   -d $(dirname {output}) -o $name ftp://{params.url} > {log.aria2c} 2>&1
         fi
         """
 
@@ -87,6 +90,7 @@ rule trim:
         r2 = f"{DATA}/{TRIMMED}/{{run}}_2.clean.{FQ_EXT}",
         json = f"{LOGS}/{TRIMMED}/{{run}}.fastp.json",
         html = f"{LOGS}/{TRIMMED}/{{run}}.fastp.html",
+    log: f"{LOGS}/{TRIMMED}/{{run}}_fastp.log"
     params:
         q = config["trimming"]["phred_score"],
         min_rlen = config["trimming"]["min_read_length"],
@@ -96,7 +100,7 @@ rule trim:
     conda: "envs/trim.yaml"
     shell:
         """
-        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} -w {threads} --length_required {params.min_rlen}
+        fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -j {output.json} -h {output.html} --detect_adapter_for_pe -p --correction -q {params.q} -w {threads} --length_required {params.min_rlen} > {log} 2>&1
         """
 
 rule subsample:
@@ -106,6 +110,7 @@ rule subsample:
     output:
         r1 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_1.{FQ_EXT}",
         r2 = f"{DATA}/{SUBSAMPLED}/{{run}}_sub{COVG}x-s{SEED}_2.{FQ_EXT}",
+    log: f"{LOGS}/{SUBSAMPLED}/{{run}}_rasusa.log"
     params:
         gsize = config["species"]["gsize"],
         covg = COVG,
@@ -116,7 +121,7 @@ rule subsample:
     conda: "envs/subsample.yaml"
     shell:
         """
-        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} 
+        rasusa reads --genome-size {params.gsize} --coverage {params.covg} --seed {params.seed} -o {output.r1} -o {output.r2} {input} > {log} 2>&1
         """
 
 def get_shovill_outputs():
@@ -185,13 +190,15 @@ rule seqkit:
         get_seqkit_input
     output:
         f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv"
+    log:
+        f"{LOGS}/seqkit/{{stage}}/seqkit.log"
     threads: 6
     resources:
         mem_mb = 256
     conda: "envs/seqkit.yaml"
     shell:
         """
-        seqkit stats --threads {threads} --all --tabular {input} > {output}
+        seqkit stats --threads {threads} --all --tabular {input} > {output} 2>{log}
         """
 
 def get_multiqc_input(wc: Any) -> str | list[str]:
@@ -209,6 +216,8 @@ rule multiqc:
         get_multiqc_input
     output:
         f"{QC}/{{stage}}/multiqc/multiqc_report.html"
+    log:
+        f"{LOGS}/multiqc/{{stage}}/multiqc.log"
     params:
         outdir = lambda wildcards, output: os.path.dirname(output[0]),
         file = lambda wildcards, output: os.path.basename(output[0]),
@@ -218,5 +227,5 @@ rule multiqc:
     conda: "envs/multiqc.yaml"
     shell:
         """
-        multiqc {input} -o {params.outdir} -n {params.file} --force
+        multiqc {input} -o {params.outdir} -n {params.file} --force > {log} 2>&1
         """
