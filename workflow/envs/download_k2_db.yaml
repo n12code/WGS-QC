@@ -1,0 +1,6 @@
+name: wgs_qc_download_env
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - aria2

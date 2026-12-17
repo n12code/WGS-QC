@@ -62,6 +62,7 @@ https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.18.4-h4db4eae_0.con
 https://conda.anaconda.org/conda-forge/noarch/humanfriendly-10.1-pyhc9edb4d_0.conda#3eddfb47e9414193214f8bd736255f74
 https://conda.anaconda.org/conda-forge/noarch/humanize-4.17.0-pyh5ded981_0.conda#a540ba70199a0232a64627587b0f35b8
 https://conda.anaconda.org/conda-forge/noarch/idna-3.22-pyh5ded981_0.conda#9fdb75c6615e27bcc9334f8c7d929ee5
+https://conda.anaconda.org/conda-forge/noarch/lazy-importer-0.1.0-pyh5ded981_0.conda#05d6acc9def14812494e00904d79639d
 https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.20-h9073bf1_0.conda#28057b2f2bbd8d88a2098c189022de93
 https://conda.anaconda.org/conda-forge/linux-64/libblas-3.11.0-12_h4a7cf45_openblas.conda#d718330824f78deef9ca46fe62a33820
 https://conda.anaconda.org/conda-forge/linux-64/markupsafe-3.0.4-py315h4aa9e2b_5.conda#b202a259cd2c9193c0195260e6da156b
@@ -74,15 +75,15 @@ https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda#
 https://conda.anaconda.org/conda-forge/noarch/pip-26.3.1-pyh145f28c_0.conda#9c9f3658b68d961ae0e22b36dec97103
 https://conda.anaconda.org/conda-forge/noarch/pygments-2.21.0-pyhcf101f3_0.conda#2882dee445dfa45b0c5afce3ffb7730a
 https://conda.anaconda.org/conda-forge/noarch/python-dotenv-1.2.4-pyh5ded981_0.conda#394d85ce305a5405cebcb6caa443137b
-https://conda.anaconda.org/conda-forge/linux-64/pyyaml-6.0.4-py315h4aa9e2b_0.conda#12ef88fc9c6c85912bb6db7b2a4e3025
+https://conda.anaconda.org/conda-forge/linux-64/pyyaml-6.0.5-py315h4aa9e2b_0.conda#bb779fc06ab551ebeee84c6f909fd915
 https://conda.anaconda.org/conda-forge/linux-64/regex-2026.12.10-py315h55299fc_0.conda#f1e169b111caae9658d836cbe978f695
 https://conda.anaconda.org/conda-forge/linux-64/rpds-py-2026.9.1-py315h9eb62c9_1.conda#b391b2ddeaf6c7951558680a8959fb2a
-https://conda.anaconda.org/conda-forge/noarch/tqdm-4.70.1-pyhfa0c392_0.conda#ffc91f29264eeb8d3ba96fdc897316c3
+https://conda.anaconda.org/conda-forge/noarch/tqdm-4.70.2-pyhfa0c392_0.conda#7a0a22c7d8ee43da1aafbd641dac9efd
 https://conda.anaconda.org/conda-forge/noarch/typing_extensions-4.16.0-pyhcf101f3_0.conda#c70ad746c22219b9700931707482992c
 https://conda.anaconda.org/conda-forge/noarch/urllib3-2.8.1-pyh5ded981_0.conda#306e1bc328d8402ae7035cf4c8c2e0c3
 https://conda.anaconda.org/conda-forge/noarch/zipp-4.1.2-pyh5ded981_0.conda#3a99defa674883e167603f141728de7e
 https://conda.anaconda.org/conda-forge/noarch/coloredlogs-15.0.1-pyhd8ed1ab_4.conda#b866ff7007b934d564961066c8195983
-https://conda.anaconda.org/conda-forge/noarch/importlib-metadata-10.0.0-pyh5ded981_0.conda#8401f0ee3de84b5a549c47cf3038909b
+https://conda.anaconda.org/conda-forge/noarch/importlib-metadata-10.2.0-pyh5ded981_0.conda#77a7e23d5556d3d4c2e56e7bc19858b6
 https://conda.anaconda.org/conda-forge/noarch/jinja2-3.1.6-pyhcf101f3_1.conda#04558c96691bed63104678757beb4f8d
 https://conda.anaconda.org/conda-forge/linux-64/kaleido-core-0.2.1-h3644ca4_0.tar.bz2#b3723b235b0758abaae8c82ce4d80146
 https://conda.anaconda.org/conda-forge/linux-64/libcblas-3.11.0-12_h0358290_openblas.conda#074ad2000c240d26e791e6aa9d055e30

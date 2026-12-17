@@ -27,3 +27,8 @@ shovill:
 
 species:
   gsize: "5.5M"
+
+k2_db:
+  name: :"k2_standard_08_GB"
+  url: https://genome-idx.s3.amazonaws.com/kraken/k2_standard_08_GB_20261022.tar.gz
+  md5: https://genome-idx.s3.amazonaws.com/kraken/standard_08_GB_20261022/standard_08_GB.md5

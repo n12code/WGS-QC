@@ -13,15 +13,15 @@ DATA = os.path.expandvars(config["path"]["data_dir"])
 RESULTS = os.path.expandvars(config["path"]["results_dir"])
 LOGS = os.path.expandvars(config["path"]["logs_dir"])
 
+
 COVG = config["subsampling"]["coverage"]
 SEED = config["subsampling"]["seed"]
+K2_DB = config["k2_db"]["name"]
 
 RAW = "00_raw"
 TRIMMED = "01_trimmed"
 SUBSAMPLED = "02_subsampled"
 QC = f"{RESULTS}/qc"
-
-ASSEMBLY = "assembly"
 
 STAGES = [RAW, TRIMMED, SUBSAMPLED]
 GRAPH_EXT = {
@@ -47,12 +47,13 @@ def ena(wc: Any, col: str) -> str:
 
 rule all:
     input:
-        expand(f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
+        expand(f"{RESULTS}/assembly/{{run}}/{{run}}.shovill_skesa.contigs.fa", run=RUNS),
         expand(f"{QC}/{{stage}}/seqkit/seqkit_stats.tsv", stage=[s for s in STAGES if s != TRIMMED]),
         expand(f"{QC}/{{stage}}/multiqc/multiqc_report.html", stage=STAGES),
+        directory(f"{DATA}/taxonomy/{K2_DB}"),
 
 
-rule download:
+rule download_raw_fq:
     output:
         f"{DATA}/{RAW}/{{run}}_{{read}}.{FQ_EXT}"
     log:
@@ -66,7 +67,7 @@ rule download:
     threads: 1
     resources:
         mem_mb = 128
-    conda: "envs/download.yaml"
+    conda: "envs/download_raw_fq.yaml"
     shell:
         r"""
         name=$(basename {output})
@@ -127,11 +128,11 @@ rule subsample:
 def get_shovill_outputs():
     assembler = config["shovill"]["assembler"]
     outputs = {
-        "contig": f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.fa",
-        "corrections" : f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill.corrections",
+        "contig": f"{RESULTS}/assembly/{{run}}/{{run}}.shovill_{assembler}.contigs.fa",
+        "corrections" : f"{RESULTS}/assembly/{{run}}/{{run}}.shovill.corrections",
     }
     if assembler in GRAPH_EXT:
-        outputs["graph"] = f"{RESULTS}/{ASSEMBLY}/{{run}}/{{run}}.shovill_{assembler}.contigs.{GRAPH_EXT[assembler]}"
+        outputs["graph"] = f"{RESULTS}/assembly/{{run}}/{{run}}.shovill_{assembler}.contigs.{GRAPH_EXT[assembler]}"
     else:
         raise ValueError(f"Unknown Assembler: {assembler}")
     return outputs
@@ -143,7 +144,7 @@ rule assemble:
     output:
         **get_shovill_outputs()
     log:
-        f"{LOGS}/{ASSEMBLY}/{{run}}_shovill.log"
+        f"{LOGS}/assembly/{{run}}_shovill.log"
     params:
         assembler = config["shovill"]["assembler"],
         gsize = config["species"]["gsize"],
@@ -174,6 +175,31 @@ rule assemble:
 
         rm -rf {params.outdir}/tmp_shovill/
         """
+
+rule download_k2_db:
+    output:
+        directory(f"{DATA}/taxonomy/{K2_DB}")
+    params:
+        url = config["k2_db"]["url"],
+        md5 = config["k2_db"]["md5"],
+    log:
+        f"{LOGS}/taxonomy/"
+    threads: 1
+    resources:
+        mem_mb= 256
+    retries: 3
+    conda: "envs/download_k2_db.yaml"
+    shell:
+        """
+        dirname=$(dirname {output}
+        basename=$(basename {output}
+        aria2c -x 4 -s 4 --allow-overwrite=true --checksum=md5={params.md5} \
+            -d $dirname/tmp -o $basename.tar.gz {params.url} > {log} 2>&1
+        mkdir -p {output}
+        tar -xzvf $dirname/tmp/$basename.tar.gz -C {output}\
+        rm -rf $dirname/tmp
+        """
+
 
 def get_seqkit_input(wc: Any) -> list[str]:
     if (wc.stage == RAW):
