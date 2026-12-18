@@ -1,5 +1,4 @@
 import os.path
-import math
 import polars as pl
 from typing import Any
 
@@ -73,7 +72,7 @@ rule download_raw_fq:
     conda: "envs/download_raw_fq.yaml"
     shell:
         r"""
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         name=$(basename {output})
 
         if [ -n "{params.cache}" ] \
@@ -110,17 +109,17 @@ rule trim:
     conda: "envs/trim.yaml"
     shell:
         """
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         fastp \
             -i {input.r1} -I {input.r2} \
             -o {output.r1} -O {output.r2} \
             -j {output.json} -h {output.html} \
             --detect_adapter_for_pe \
             --correction \
-            --length_required {params.min_rlen}
+            --length_required {params.min_rlen} \
             -q {params.q} \
             -w {threads} \
-            -p \
+            -p
         """
 
 rule subsample:
@@ -141,7 +140,7 @@ rule subsample:
     conda: "envs/subsample.yaml"
     shell:
         """
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         rasusa reads \
             --genome-size {params.gsize} \
             --coverage {params.covg} \
@@ -184,7 +183,7 @@ rule assemble:
     conda: "envs/assemble.yaml"
     shell:
         """
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         shovill \
             --R1 {input.r1} --R2 {input.r2} \
             --assembler {params.assembler} \
@@ -218,9 +217,9 @@ rule download_k2_db:
     conda: "envs/download_k2_db.yaml"
     shell:
         """
-        exec > {log} 2> &1
-        dirname=$(dirname {output}
-        basename=$(basename {output}
+        exec > {log} 2>&1
+        dirname=$(dirname {output})
+        basename=$(basename {output})
         
         aria2c \
             -x 4 -s 4 \
@@ -233,8 +232,9 @@ rule download_k2_db:
         tar -xzvf $dirname/tmp/$basename.tar.gz -C {output}
         rm -rf $dirname/tmp
 
-        if ! [-f {output}/hash.k2d]; then
+        if ! [ -f {output}/hash.k2d]; then
             echo "extraction failed"
+            exit 1
         
         else
             echo "download successful"
@@ -263,7 +263,7 @@ rule kraken2:
             --threads {threads} \
             --paired \
             --use-names \
-            --memory-mapping
+            --memory-mapping \
             --report {output.report} \
             {input.r1} {input.r2} > {output.output}
         """
@@ -295,7 +295,7 @@ rule bracken:
             -l S \
             -t 10
         """
-
+#put -t in config
 
 
 def get_seqkit_input(wc: Any) -> list[str]:
@@ -321,7 +321,7 @@ rule seqkit:
     conda: "envs/seqkit.yaml"
     shell:
         """
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         seqkit stats \
             --all \
             --threads {threads} \
@@ -354,7 +354,7 @@ rule multiqc:
     conda: "envs/multiqc.yaml"
     shell:
         """
-        exec > {log} 2> &1
+        exec > {log} 2>&1
         multiqc \
             {input} \
             --force \
